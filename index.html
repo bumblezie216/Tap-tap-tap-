@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ray’s Heart Swim</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
+<style>
+:root{--bg:#0e2a55;--ink:#fff3e8;--peach:#ffb4a2;--mint:#9be7c4;--butter:#ffe29a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+body{display:flex;justify-content:center}
+#wrap{position:relative;width:min(100vw,460px);height:100%;max-height:820px}
+canvas{width:100%;height:100%;display:block;background:linear-gradient(#1b6a9c,#14487e 55%,#0e2a55)}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;background:rgba(14,42,85,.9)}
+.panel[hidden]{display:none}
+h1{font-size:2.2rem;margin:0;font-weight:600;color:var(--peach)}
+p{margin:0;font-size:1.1rem;line-height:1.5;max-width:30ch}
+button{font:inherit;font-weight:600;font-size:1.2rem;padding:12px 30px;border:0;border-radius:999px;background:var(--peach);color:#2a1d3d;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);font-size:.95rem;padding:6px 12px;border:2px solid rgba(255,243,232,.4)}
+button:focus-visible{outline:3px solid var(--butter);outline-offset:3px}
+button[hidden]{display:none}
+#hud{position:absolute;top:8px;left:0;right:0;padding:0 14px;pointer-events:none}
+#row{display:flex;justify-content:space-between;align-items:center;font-size:1.35rem;font-weight:600}
+#shield{font-size:1rem;color:var(--mint)}
+#bar{height:8px;border-radius:8px;background:rgba(255,243,232,.18);overflow:hidden;margin-top:8px}
+#fill{height:100%;width:100%;background:var(--mint);transform-origin:left;transform:scaleX(0)}
+#mute{position:absolute;bottom:34px;right:12px}
+input{-webkit-user-select:text;user-select:text;font:inherit;font-size:1.05rem;padding:10px 14px;border-radius:999px;border:2px solid rgba(255,243,232,.4);background:rgba(255,243,232,.1);color:var(--ink);min-width:0;flex:1}
+input:focus-visible{outline:3px solid var(--butter);outline-offset:2px}
+#tlist{list-style:none;margin:0;padding:0;width:100%;max-height:36vh;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:8px}
+#tlist li{display:flex;align-items:center;gap:12px;text-align:left;font-size:1.1rem;background:rgba(255,243,232,.1);border-radius:16px;padding:10px 12px}
+#tlist li.done span{text-decoration:line-through;opacity:.55}
+.chk{flex:none;width:34px;height:34px;padding:0;border-radius:50%;background:transparent;border:3px solid var(--mint);color:var(--bg);font-size:1.1rem;line-height:1}
+.done .chk{background:var(--mint)}
+.rm{margin-left:auto;flex:none;padding:4px 8px;font-size:.9rem;border:0;background:transparent;color:var(--ink);opacity:.6}
+#tadd{display:flex;gap:8px;width:100%}
+#tadd button{padding:10px 18px;font-size:1.05rem}
+.opts{display:flex;flex-direction:column;gap:10px;width:100%}
+.cp{width:100%;text-align:left;font-size:1.05rem;font-weight:400;background:rgba(255,243,232,.12);color:var(--ink);border-radius:18px;padding:14px 16px;border:2px solid rgba(255,243,232,.25)}
+.cp:active{background:rgba(255,226,154,.25)}
+#wlist{list-style:none;margin:0;padding:0;width:100%;max-height:44vh;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:8px}
+#wlist li{display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,226,154,.14);border-radius:16px;padding:10px 12px;font-size:1.02rem}
+#wlist li.used{opacity:.45}
+.rd{margin-left:auto;flex:none;padding:8px 14px;font-size:.95rem}
+.rd:disabled{cursor:default}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div id="row"><span id="lvl">Level 1</span><span id="shield"></span><span id="score">0 ♥</span></div>
+    <div id="bar" title="Progress to level 500"><div id="fill"></div></div>
+  </div>
+  <button class="ghost" id="mute" aria-label="Toggle sound">Sound on</button>
+  <div class="panel" id="start">
+    <h1>Ray’s heart swim</h1>
+    <p>Tap to swim up, then glide down. Squeeze through the coral and grab hearts. Touch the coral or the sand and it’s a bonk. Reach level 500 for a surprise.</p>
+    <button id="go">Play</button>
+    <button class="ghost" id="todo1">Today’s tasks</button>
+    <button class="ghost" id="wal1">Coupons</button>
+  </div>
+  <div class="panel" id="end" hidden>
+    <h1>Bonk!</h1>
+    <p id="endMsg"></p>
+    <button id="again">Try again</button>
+    <button class="ghost" id="fresh" hidden>Start from level 1</button>
+    <button class="ghost" id="todo2">Today’s tasks</button>
+    <button class="ghost" id="wal2">Coupons</button>
+  </div>
+  <div class="panel" id="tasks" hidden>
+    <h1>Today</h1>
+    <p id="tmsg"></p>
+    <ul id="tlist"></ul>
+    <div id="tadd"><input id="tin" maxlength="60" placeholder="Add a tiny task" autocomplete="off" aria-label="New task"><button id="tbtn">Add</button></div>
+    <button class="ghost" id="wal3">Coupons</button>
+    <button class="ghost" id="tback">Back to game</button>
+  </div>
+  <div class="panel" id="pick" hidden>
+    <h1 id="pickTitle">Pick your coupon</h1>
+    <p>Nice work! Choose one to keep.</p>
+    <div class="opts" id="opts"></div>
+  </div>
+  <div class="panel" id="wallet" hidden>
+    <h1>Coupons</h1>
+    <p id="wmsg"></p>
+    <ul id="wlist"></ul>
+    <button class="ghost" id="wback">Back</button>
+  </div>
+  <div class="panel" id="win" hidden>
+    <h1 id="winTitle"></h1>
+    <p id="winMsg"></p>
+    <button id="cont">Play again</button>
+  </div>
+</div>
+<script>
+// ✏️ Personalize these two lines (shown when Ray reaches level 500):
+const WIN_TITLE = "Level 500! Happy anniversary!";
+const WIN_MESSAGE = "You never gave up on it, and you never give up on me either. I love you.";
+const GOAL = 500, CP_EVERY = 50;
+// ✏️ Edit these to sound like you two. Finishing a task lets you pick 1 of 3 from COUPONS; finishing ALL of today’s tasks offers 3 from BIG_COUPONS.
+const COUPONS = [
+  "A free kiss, as a voice note",
+  "A good morning or goodnight voice note, your choice of vibe",
+  "A voice note telling you why I love you",
+  "I’ll sing you a song of your choice",
+  "One silly dare you pick, with a photo as proof",
+  "You choose what we talk about on our next call",
+  "I’ll say yes to one request, within reason",
+  "You’re the boss of our next call for 30 minutes",
+  "I’ll stay on the phone until you fall asleep",
+  "A snack or coffee delivered to you",
+  "A text game night: 20 questions or would you rather",
+  "Cook the same meal, then swap photos"
+];
+const BIG_COUPONS = [
+  "A care package in the mail, made by me",
+  "A handwritten letter in the mail",
+  "I’ll do whatever you want for one hour, call or text",
+  "You pick one thing we do on our next visit",
+  "A full day where you pick every call and text activity",
+  "A dinner delivered to you, your choice"
+];
+
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,dpr,running=false,resume=false;
+let y,vy,lvl,got,streak,pillars,hearts,fx,last,banner,flash,shake,started,inv,lastG,bubbles,zn=-1,zc;
+let cp=1,bestLvl=1,shields=0,sound=true,ac=null;
+const R=15,SX=.28,PWD=60,FLOOR=24,GAPX=250;
+
+const ZONES=[ // background + coral colors get deeper every 100 levels
+ {bg:['#1b6a9c','#14487e','#0e2a55'],c:['#87ceeb','#bfe6f8']},
+ {bg:['#14487e','#10346a','#0a1f45'],c:['#87ceeb','#bfe6f8']},
+ {bg:['#4b3a8f','#2e2468','#1a1245'],c:['#87ceeb','#bfe6f8']},
+ {bg:['#23235b','#161648','#0b0b2a'],c:['#87ceeb','#bfe6f8']},
+ {bg:['#0b0b2a','#07071c','#02020e'],c:['#87ceeb','#bfe6f8']}];
+function applyZone(){ const z=Math.min(4,Math.floor((lvl-1)/100)); if(z===zn) return; zn=z; zc=ZONES[z].c; const b=ZONES[z].bg; cv.style.background='linear-gradient('+b[0]+','+b[1]+' 55%,'+b[2]+')'; }
+
+function resize(){ dpr=Math.min(devicePixelRatio||1,2); W=cv.clientWidth; H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+addEventListener('resize',resize); resize();
+
+function load(){ try{ const d=JSON.parse(localStorage.getItem('ray-save')||'null'); if(d){ cp=d.cp||1; bestLvl=d.best||1; shields=d.shields||0; } }catch(e){} }
+function save(){ try{ localStorage.setItem('ray-save',JSON.stringify({cp,best:bestLvl,shields})); }catch(e){} }
+
+function tone(f,type='sine',vol=.1,dur=.22){
+  if(!sound) return;
+  try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(); o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(vol,ac.currentTime); g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+dur+.02);
+  }catch(e){}
+}
+function ping(step,type='sine',vol=.12){ const sc=[0,2,4,7,9]; tone(Math.min(392*Math.pow(2,(sc[step%5]+12*Math.floor(step/5))/12),2000),type,vol); }
+function buzz(ms){ try{ navigator.vibrate&&navigator.vibrate(ms); }catch(e){} }
+
+function hud(){
+  $('lvl').textContent='Level '+lvl;
+  $('shield').textContent=shields?'Shield ×'+shields:'';
+  $('score').textContent=got+' ♥';
+  $('fill').style.transform='scaleX('+Math.min(1,lvl/GOAL)+')';
+}
+function reset(from){
+  lvl=from; got=0; streak=0; y=H/2; vy=0; pillars=[]; hearts=[]; fx=[]; last=performance.now();
+  banner={txt:'Tap to swim!',l:99}; flash=0; shake=0; started=false; inv=0; lastG=H/2; zn=-1; applyZone();
+  bubbles=Array.from({length:18},()=>({x:Math.random()*W,y:Math.random()*H,r:2+Math.random()*5,s:15+Math.random()*30}));
+  addPillar(W*.95); addPillar(W*.95+GAPX); hud();
+}
+function start(from){ ['start','end','win'].forEach(i=>$(i).hidden=true); reset(from); running=true; requestAnimationFrame(loop); }
+
+function addPillar(x){
+  const L=lvl+pillars.length, eased=Math.min(L,300)/300;
+  const gap=Math.max(150,Math.min(230,H*.3)*(1-eased*.18));
+  const lo=gap/2+50, hi=H-FLOOR-gap/2-50, g=lo+Math.random()*Math.max(1,hi-lo);
+  pillars.push({x,g,gap,passed:false});
+  for(let i=1;i<=3;i++){ const k=i/4; // heart trail from the last gap into this one shows the path
+    hearts.push({x:x-GAPX+PWD+(GAPX-PWD)*k,y:lastG+(g-lastG)*k,kind:(i===2&&Math.random()<.15)?'star':'heart',ph:Math.random()*6}); }
+  hearts.push({x:x+PWD/2,y:g,kind:'heart',ph:Math.random()*6});
+  lastG=g;
+}
+
+function heart(x,y,s,c){ ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x,y+s*.9); ctx.bezierCurveTo(x-s*1.6,y-s*.2,x-s*.7,y-s*1.2,x,y-s*.4); ctx.bezierCurveTo(x+s*.7,y-s*1.2,x+s*1.6,y-s*.2,x,y+s*.9); ctx.fill(); }
+function star(x,y,s,c){ ctx.fillStyle=c; ctx.beginPath(); for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?s*.5:s; ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);} ctx.fill(); }
+function rr(x,y,w,h,r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h); ctx.fill(); ctx.strokeStyle='rgba(14,42,85,.55)'; ctx.lineWidth=3; ctx.stroke(); }
+function coral(p){
+  const top=p.g-p.gap/2,bot=p.g+p.gap/2;
+  ctx.fillStyle=zc[0]; rr(p.x,-20,PWD,top+20,10); rr(p.x,bot,PWD,H-FLOOR-bot+10,10);
+  ctx.fillStyle=zc[1]; rr(p.x-6,top-18,PWD+12,18,9); rr(p.x-6,bot,PWD+12,18,9);
+}
+
+// Stingray seen from above: broad flapping wings, bulging eyes, long whip tail with a barb
+function ray(sx,sy,tm){
+  const fl=Math.sin(tm*8)*8, ang=Math.max(-.45,Math.min(.55,vy/650));
+  ctx.save(); ctx.translate(sx,sy); ctx.rotate(ang); ctx.scale(.75,.75);
+  if(inv>0&&Math.floor(tm*14)%2===0) ctx.globalAlpha=.4;
+  const tw=Math.sin(tm*6);
+  ctx.lineCap='round'; ctx.strokeStyle='#3d7fc4'; ctx.lineWidth=6;
+  ctx.beginPath(); ctx.moveTo(-26,0); ctx.bezierCurveTo(-50,tw*12,-70,Math.sin(tm*6+1.4)*16,-100,Math.sin(tm*6+2.6)*14); ctx.stroke();
+  ctx.strokeStyle='#2a5f9e'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(-60,tw*8); ctx.lineTo(-74,tw*8-7); ctx.stroke(); // barb
+  const g=ctx.createRadialGradient(8,0,4,-6,0,48); g.addColorStop(0,'#a9dcff'); g.addColorStop(1,'#4a90d9');
+  ctx.fillStyle=g; ctx.strokeStyle='#2f66a8'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(38,0);
+  ctx.bezierCurveTo(26,-12,8,-26-fl,-8,-42-fl); ctx.bezierCurveTo(-14,-26,-22,-12,-30,0);
+  ctx.bezierCurveTo(-22,12,-14,26,-8,42+fl); ctx.bezierCurveTo(8,26+fl,26,12,38,0);
+  ctx.fill(); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(30,0); ctx.lineTo(-22,0); ctx.stroke(); // spine highlight
+  ctx.fillStyle='#ffe29a'; [[-2,-14],[-2,14],[-14,-6],[-14,6],[8,-20-fl*.3],[8,20+fl*.3]].forEach(([a,b])=>{ctx.beginPath(); ctx.arc(a,b,2.6,0,7); ctx.fill();});
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(24,-8,5.5,0,7); ctx.arc(24,8,5.5,0,7); ctx.fill();   // eyes
+  ctx.fillStyle='#0e2a55'; ctx.beginPath(); ctx.arc(25.5,-8,2.8,0,7); ctx.arc(25.5,8,2.8,0,7); ctx.fill();
+  ctx.fillStyle='#2f66a8'; ctx.beginPath(); ctx.ellipse(12,-10,2.2,3.4,0,0,7); ctx.ellipse(12,10,2.2,3.4,0,0,7); ctx.fill(); // spiracles
+  ctx.fillStyle='#ffb4a2'; ctx.beginPath(); ctx.arc(17,-2,2.4,0,7); ctx.arc(17,2,2.4,0,7); ctx.fill();   // blush
+  ctx.restore(); ctx.globalAlpha=1;
+}
+
+function burst(x,y,c,n){ if(reduce) n=Math.ceil(n/3); for(let i=0;i<n;i++){const a=Math.random()*6.28,v=60+Math.random()*160; fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,l:.7,c,t:'p'});} }
+function floater(x,yy,txt,c){ fx.push({x,y:yy,vx:0,vy:-60,l:.9,c,t:'f',txt}); }
+
+function collect(h,hy){
+  streak++; got++; ping(streak,h.kind==='star'?'triangle':'sine'); buzz(10);
+  const pts=h.kind==='star'?3:1; got+=pts-1;
+  burst(h.x,hy,h.kind==='star'?'#ffe29a':'#ff8fa3',h.kind==='star'?24:10); floater(h.x,hy-10,'+'+pts,'#fff3e8');
+  if(h.kind==='star') flash=.25;
+  if(streak%10===0){ banner={txt:streak+' hearts in a row!',l:1.2}; flash=.25; ping(streak+5,'triangle',.18); }
+  hud();
+}
+function passed(sx){
+  lvl++; ping(lvl%5+2,'triangle',.08); hud();
+  if(lvl>=GOAL){ win(); return; }
+  if(lvl%100===1&&lvl>1){ applyZone(); banner={txt:'Deeper water!',l:1.8}; tone(300,'triangle',.15,.5); flash=.3; }
+  else if(lvl%CP_EVERY===0){ cp=lvl; if(lvl>bestLvl) bestLvl=lvl; save(); banner={txt:'Level '+lvl+' · checkpoint!',l:1.8}; ping(14,'triangle',.18); flash=.3; buzz([20,30,20]); }
+  else if(lvl%10===0){ banner={txt:'Level '+lvl,l:1}; }
+}
+function hit(sx){
+  if(inv>0) return;
+  if(shields>0){ shields--; save(); inv=1.6; vy=-300; tone(220,'square',.1,.2); floater(sx,y-30,'shield used!','#9be7c4'); hud(); return; }
+  running=false; shake=reduce?0:.3; tone(110,'sawtooth',.14,.4); buzz([60,30,60]);
+  if(lvl>bestLvl) bestLvl=lvl;
+  cp=lvl>=CP_EVERY?Math.max(cp,Math.floor(lvl/CP_EVERY)*CP_EVERY):1; save();
+  $('endMsg').textContent='Ray reached level '+lvl+' and collected '+got+' ♥.'+(cp>1?' Checkpoint: level '+cp+'.':'')+' Best: level '+bestLvl+'.';
+  $('again').textContent=cp>1?'Retry from level '+cp:'Try again'; $('fresh').hidden=cp<=1;
+  setTimeout(()=>{ $('end').hidden=false; },450);
+}
+function win(){
+  running=false; cp=1; bestLvl=GOAL; save();
+  $('winTitle').textContent=WIN_TITLE; $('winMsg').textContent=WIN_MESSAGE; $('win').hidden=false;
+  [0,1,2,3].forEach(i=>setTimeout(()=>ping(7+i*3,'triangle',.18),i*140)); buzz([30,40,30,40,60]);
+}
+function flap(){ if(!running) return; if(!started){ started=true; banner=null; } vy=-330; tone(520,'sine',.04,.08); }
+
+function loop(now){
+  if(!running) return;
+  const dt=Math.min((now-last)/1000,.05); last=now;
+  const sx=W*SX;
+  if(inv>0) inv-=dt;
+  const sp=started?140+Math.min(lvl,300)*.28:0;
+  if(started){ vy=Math.min(vy+1000*dt,380); y+=vy*dt; } else { y=H/2+Math.sin(now/300)*7; }
+  if(y<R){ y=R; vy=0; }
+
+  for(const p of pillars) p.x-=sp*dt;
+  for(const h of hearts) h.x-=sp*dt;
+  if(pillars.length&&pillars[pillars.length-1].x<W-GAPX) addPillar(pillars[pillars.length-1].x+GAPX);
+
+  ctx.clearRect(0,0,W,H); ctx.save();
+  if(shake>0){ ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8); shake-=dt; }
+  ctx.fillStyle='rgba(255,243,232,.25)';
+  for(const b of bubbles){ b.y-=b.s*dt; b.x-=sp*dt*.3; if(b.y<-10){b.y=H+10;b.x=Math.random()*W;} if(b.x<-10) b.x=W+10; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill(); }
+
+  for(const p of pillars){
+    coral(p);
+    if(sx+R>p.x&&sx-R<p.x+PWD&&(y-R<p.g-p.gap/2||y+R>p.g+p.gap/2)) hit(sx);
+    if(running&&!p.passed&&p.x+PWD<sx-R){ p.passed=true; passed(sx); }
+  }
+  pillars=pillars.filter(p=>p.x>-PWD-20);
+
+  for(const h of hearts){
+    const hy=h.y+Math.sin(now/400+h.ph)*4;
+    if(h.kind==='star') star(h.x,hy,22,'#ffe29a'); else heart(h.x,hy,16,'#ff8fa3');
+    if(running&&Math.hypot(h.x-sx,hy-y)<R+20){ h.got=true; collect(h,hy); }
+    else if(!h.miss&&h.x<sx-40){ h.miss=true; streak=0; }
+  }
+  hearts=hearts.filter(h=>!h.got&&h.x>-30);
+
+  ctx.fillStyle='#e8c98f'; ctx.fillRect(0,H-FLOOR,W,FLOOR);
+  if(started&&y>H-FLOOR-R){ y=H-FLOOR-R; if(inv>0) vy=-260; else hit(sx); }   // the sand counts as a bonk too
+  ray(sx,y,now/1000);
+
+  for(const f of fx){ f.l-=dt; f.x+=f.vx*dt; f.y+=f.vy*dt; if(f.t==='p') f.vy+=300*dt;
+    ctx.globalAlpha=Math.max(0,f.l/(f.t==='f'?.9:.7));
+    if(f.t==='p'){ ctx.fillStyle=f.c; ctx.fillRect(f.x,f.y,4,4); } else { ctx.fillStyle=f.c; ctx.font='600 18px Fredoka, sans-serif'; ctx.textAlign='center'; ctx.fillText(f.txt,f.x,f.y); }
+    ctx.globalAlpha=1; }
+  fx=fx.filter(f=>f.l>0);
+  if(flash>0){ ctx.fillStyle='rgba(255,226,154,'+flash+')'; ctx.fillRect(0,0,W,H); flash-=dt; }
+  if(banner){ if(started) banner.l-=dt; ctx.globalAlpha=Math.min(1,banner.l*2); ctx.fillStyle='#fff3e8'; ctx.font='600 30px Fredoka, sans-serif'; ctx.textAlign='center'; ctx.fillText(banner.txt,W/2,H*.3); ctx.globalAlpha=1; if(banner.l<=0) banner=null; }
+  ctx.restore();
+  if(running) requestAnimationFrame(loop);
+}
+
+cv.addEventListener('pointerdown',flap);
+addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; if(e.code==='Space'||e.key==='ArrowUp'){ e.preventDefault(); flap(); } });
+$('go').onclick=()=>start(cp);
+$('again').onclick=()=>start(cp);
+$('fresh').onclick=()=>{ cp=1; save(); start(1); };
+$('cont').onclick=()=>{ cp=1; save(); start(1); };
+$('mute').onclick=()=>{ sound=!sound; $('mute').textContent=sound?'Sound on':'Sound off'; };
+
+// ---- Daily tasks: tiny list, list clears every morning; each finished task gives Ray a shield (a free second chance) ----
+let tasks=[],tfrom='start';
+const dayKey=()=>new Date().toDateString();
+function loadT(){ try{ const d=JSON.parse(localStorage.getItem('hearts-tasks')||'null'); if(d&&Array.isArray(d.tasks)) tasks=d.day===dayKey()?d.tasks:[]; }catch(e){ tasks=[]; } }
+function saveT(){ try{ localStorage.setItem('hearts-tasks',JSON.stringify({day:dayKey(),tasks})); }catch(e){} }
+function renderT(){
+  const ul=$('tlist'); ul.textContent='';
+  tasks.forEach((tk,i)=>{
+    const li=document.createElement('li'); if(tk.done) li.className='done';
+    const b=document.createElement('button'); b.className='chk'; b.textContent=tk.done?'✓':''; b.setAttribute('aria-label',(tk.done?'Done: ':'Mark done: ')+tk.text); b.onclick=()=>tick(i);
+    const s=document.createElement('span'); s.textContent=tk.text;
+    const r=document.createElement('button'); r.className='rm'; r.textContent='Remove'; r.setAttribute('aria-label','Remove '+tk.text); r.onclick=()=>{ tasks.splice(i,1); saveT(); renderT(); };
+    li.append(b,s,r); ul.append(li);
+  });
+  const left=tasks.filter(x=>!x.done).length;
+  $('tmsg').textContent=!tasks.length?'Add one to three tiny things. Each one you finish gives Ray a shield (a free second chance, up to 3) and lets you pick a coupon that expires tonight.':left===0?'All done. That’s a full day’s win. Shields: '+shields+'.':left+' to go. Start with the smallest one. Shields: '+shields+'.';
+}
+function tick(i){
+  const tk=tasks[i]; if(tk.done) return;
+  tk.done=true; shields=Math.min(3,shields+1); save(); saveT(); hud(); renderT();
+  ping(7,'triangle',.18); setTimeout(()=>ping(11,'triangle',.18),120); setTimeout(()=>ping(14,'triangle',.18),240); buzz(25); offerCoupon(tasks.every(x=>x.done));
+}
+function addT(){ const v=$('tin').value.trim(); if(!v) return; tasks.push({text:v,done:false}); $('tin').value=''; saveT(); renderT(); }
+function openT(from){ loadT(); tfrom=from; $(from).hidden=true; $('tasks').hidden=false; renderT(); }
+$('todo1').onclick=()=>openT('start'); $('todo2').onclick=()=>openT('end');
+$('tback').onclick=()=>{ $('tasks').hidden=true; $(tfrom).hidden=false; };
+$('tbtn').onclick=addT; $('tin').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') addT(); });
+// ---- Coupon wallet: earned coupons are saved; Redeem opens a pre-filled text (and copies it as a backup) ----
+let wallet=[],wfrom='start';
+function loadW(){ try{ const d=JSON.parse(localStorage.getItem('ray-wallet')||'null'); wallet=(d&&d.day===dayKey()&&Array.isArray(d.items))?d.items:[]; }catch(e){ wallet=[]; } } // coupons reset every day
+function saveW(){ try{ localStorage.setItem('ray-wallet',JSON.stringify({day:dayKey(),items:wallet})); }catch(e){} }
+function offerCoupon(big){
+  const pool=(big?BIG_COUPONS:COUPONS).slice().sort(()=>Math.random()-.5).slice(0,3);
+  $('pickTitle').textContent=big?'All done! Pick a big coupon':'Pick your coupon';
+  const o=$('opts'); o.textContent='';
+  pool.forEach(c=>{ const b=document.createElement('button'); b.className='cp'; b.textContent=c;
+    b.onclick=()=>{ wallet.push({text:c,used:false}); saveW(); $('pick').hidden=true; $('tasks').hidden=false; renderT(); ping(12,'triangle',.18); buzz(20); };
+    o.append(b); });
+  $('tasks').hidden=true; $('pick').hidden=false;
+}
+function renderW(note){
+  const ul=$('wlist'); ul.textContent='';
+  const open=wallet.filter(c=>!c.used).length;
+  $('wmsg').textContent=note||(!wallet.length?'Finish a task to earn a coupon. They reset every day.':open+' to use today. They reset at midnight, so redeem them!');
+  wallet.forEach((c,i)=>{ const li=document.createElement('li'); if(c.used) li.className='used';
+    const s=document.createElement('span'); s.textContent=c.text; li.append(s);
+    const b=document.createElement('button'); b.className='rd'; b.textContent=c.used?'Used':'Redeem'; b.disabled=c.used; b.onclick=()=>redeem(i);
+    li.append(b); ul.append(li); });
+}
+function redeem(i){
+  const c=wallet[i]; if(!c||c.used) return;
+  const msg='Coupon redeemed from Ray’s Heart Swim: '+c.text;
+  c.used=true; saveW();
+  try{ navigator.clipboard&&navigator.clipboard.writeText(msg); }catch(e){}
+  try{ window.open('sms:?&body='+encodeURIComponent(msg),'_blank'); }catch(e){}
+  renderW('Message copied. If your texts didn’t open, paste it to them.');
+}
+function openW(from){ loadW(); wfrom=from; $(from).hidden=true; $('wallet').hidden=false; renderW(); }
+$('wal1').onclick=()=>openW('start'); $('wal2').onclick=()=>openW('end'); $('wal3').onclick=()=>openW('tasks');
+$('wback').onclick=()=>{ $('wallet').hidden=true; $(wfrom).hidden=false; };
+loadW();
+load(); loadT(); lvl=cp; got=0; hud();
+</script>
+</body>
+</html>
